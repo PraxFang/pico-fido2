@@ -22,7 +22,9 @@ jobs:
           git -C pico-fido diff src/fido/fido.c
 
       - name: Build ESP32-S3 firmware
+        shell: bash
         run: |
+          source /opt/esp/idf/export.sh
           idf.py set-target esp32s3
           idf.py build
           idf.py merge-bin -o build/pico_fido2_esp32s3_merged.bin
