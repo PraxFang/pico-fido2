@@ -1,0 +1,34 @@
+name: "Build ESP32-S3 (No Touch)"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_esp32s3:
+    name: Build ESP32-S3 Firmware
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v5.3
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+
+      - name: Patch wait_button_pressed to bypass physical button
+        run: |
+          sed -i '/bool wait_button_pressed()/,/return val == EV_BUTTON_TIMEOUT;/ s/#if defined(PICO_PLATFORM) || defined(ESP_PLATFORM)/#if 0/' pico-fido/src/fido/fido.c
+          git -C pico-fido diff src/fido/fido.c
+
+      - name: Build ESP32-S3 firmware
+        run: |
+          idf.py set-target esp32s3
+          idf.py build
+          idf.py merge-bin -o build/pico_fido2_esp32s3_merged.bin
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pico_fido2_esp32s3_notouch
+          path: build/pico_fido2_esp32s3_merged.bin
